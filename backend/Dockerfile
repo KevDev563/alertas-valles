@@ -1,4 +1,4 @@
-FROM php:8.3-cli
+FROM php:8.4-cli
 
 # Dependencias del sistema y extensiones PHP (pgsql para Render/Postgres)
 RUN apt-get update \
