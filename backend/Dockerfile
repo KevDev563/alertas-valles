@@ -18,9 +18,12 @@ RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoload
 # Copiar el resto de la app
 COPY . .
 
+# Asegurar directorios de storage/cache (Laravel los necesita en runtime)
+RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && chmod -R 775 storage bootstrap/cache
+
 # Completar autoload/scripts de Laravel
-RUN composer dump-autoload --optimize \
-    && php artisan package:discover --ansi || true
+RUN composer dump-autoload --optimize
 
 # Render inyecta PORT
 ENV PORT=8000
