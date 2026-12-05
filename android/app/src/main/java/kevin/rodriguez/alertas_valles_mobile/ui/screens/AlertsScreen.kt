@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kevin.rodriguez.alertas_valles_mobile.ui.viewmodel.AlertsViewModel
 import kevin.rodriguez.alertas_valles_mobile.ui.viewmodel.UiState
+import kevin.rodriguez.alertas_valles_mobile.util.DateUtils
 
 @Composable
 fun AlertsScreen(viewModel: AlertsViewModel, modifier: Modifier = Modifier) {
@@ -52,6 +53,8 @@ fun AlertsScreen(viewModel: AlertsViewModel, modifier: Modifier = Modifier) {
                                     Text(alert.title, style = MaterialTheme.typography.titleMedium)
                                     Text("Nivel: ${alert.level ?: "-"}  •  Fuente: ${alert.source ?: "-"}")
                                     alert.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                                    val time = alert.startsAt ?: alert.createdAt
+                                    Text("Hora: ${DateUtils.formatDateTime(time)}", style = MaterialTheme.typography.bodySmall)
                                     alert.zone?.name?.let { Text("Zona: $it", style = MaterialTheme.typography.bodySmall) }
                                 }
                             }

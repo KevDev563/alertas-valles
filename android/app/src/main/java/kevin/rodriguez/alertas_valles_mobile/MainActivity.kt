@@ -1,9 +1,14 @@
 package kevin.rodriguez.alertas_valles_mobile
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -20,13 +25,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import kevin.rodriguez.alertas_valles_mobile.data.api.ApiClient
 import kevin.rodriguez.alertas_valles_mobile.data.local.ServerConfigStore
 import kevin.rodriguez.alertas_valles_mobile.data.local.TokenStore
 import kevin.rodriguez.alertas_valles_mobile.data.repository.AppRepository
 import kevin.rodriguez.alertas_valles_mobile.ui.screens.HomeScreen
 import kevin.rodriguez.alertas_valles_mobile.ui.screens.LoginScreen
+import kevin.rodriguez.alertas_valles_mobile.util.NotificationHelper
+import kevin.rodriguez.alertas_valles_mobile.worker.SyncNotificationsWorker
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import java.util.concurrent.TimeUnit
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,8 +57,41 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AlertasApp() {
     val context = LocalContext.current
+
     val serverConfigStore = remember { ServerConfigStore(context) }
     val tokenStore = remember { TokenStore(context) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* resultado no bloquea la app */ }
+
+    LaunchedEffect(Unit) {
+        NotificationHelper.ensureChannels(context)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+
+        val workRequest = PeriodicWorkRequestBuilder<SyncNotificationsWorker>(15, TimeUnit.MINUTES).build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            "sync_notifications",
+            ExistingPeriodicWorkPolicy.KEEP,
+            workRequest
+        )
+    }
+
+    // Revisión frecuente mientras la app está abierta (para demo/notificaciones casi inmediatas)
+    LaunchedEffect(Unit) {
+        while (true) {
+            kevin.rodriguez.alertas_valles_mobile.util.NotificationSync.checkForUpdates(context)
+            delay(30_000)
+        }
+    }
 
     val savedBaseUrl by serverConfigStore.baseUrlFlow.collectAsState(initial = ServerConfigStore.DEFAULT_BASE_URL)
     val token by tokenStore.tokenFlow.collectAsState(initial = null)

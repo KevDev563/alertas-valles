@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kevin.rodriguez.alertas_valles_mobile.ui.viewmodel.ReadingsViewModel
 import kevin.rodriguez.alertas_valles_mobile.ui.viewmodel.UiState
+import kevin.rodriguez.alertas_valles_mobile.util.DateUtils
 
 @Composable
 fun ReadingsScreen(viewModel: ReadingsViewModel, modifier: Modifier = Modifier) {
@@ -42,7 +43,7 @@ fun ReadingsScreen(viewModel: ReadingsViewModel, modifier: Modifier = Modifier) 
             }
             is UiState.Success -> {
                 val data = s.data
-                Text("Estación: ${data.estacion}  •  Fecha: ${data.fecha ?: "sin datos"}", style = MaterialTheme.typography.bodyMedium)
+                Text("Estación: ${data.estacion}  •  Fecha: ${DateUtils.formatDateTime(data.fecha)}", style = MaterialTheme.typography.bodyMedium)
                 if (data.readings.isEmpty()) {
                     Text("No hay lecturas disponibles.")
                 } else {

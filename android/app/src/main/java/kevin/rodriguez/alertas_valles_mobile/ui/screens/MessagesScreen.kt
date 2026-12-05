@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kevin.rodriguez.alertas_valles_mobile.ui.viewmodel.MessagesViewModel
 import kevin.rodriguez.alertas_valles_mobile.ui.viewmodel.UiState
+import kevin.rodriguez.alertas_valles_mobile.util.DateUtils
 
 @Composable
 fun MessagesScreen(viewModel: MessagesViewModel, modifier: Modifier = Modifier) {
@@ -51,7 +52,8 @@ fun MessagesScreen(viewModel: MessagesViewModel, modifier: Modifier = Modifier) 
                                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(msg.title, style = MaterialTheme.typography.titleMedium)
                                     Text(msg.body, style = MaterialTheme.typography.bodyMedium)
-                                    val meta = listOfNotNull(msg.source, msg.publishedAt).joinToString(" • ")
+                                    val time = msg.publishedAt ?: msg.createdAt
+                                    val meta = listOfNotNull(msg.source, DateUtils.formatDateTime(time).takeIf { it != "-" }).joinToString(" • ")
                                     if (meta.isNotBlank()) {
                                         Text(meta, style = MaterialTheme.typography.bodySmall)
                                     }
