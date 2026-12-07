@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 class GeminiService
 {
@@ -30,17 +31,21 @@ class GeminiService
         $model = config('services.gemini.model', 'gemini-2.0-flash');
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
 
-        $response = Http::timeout(30)->post($url, [
-            'systemInstruction' => [
-                'parts' => [[
-                    'text' => 'Eres un asistente de alertas ambientales y desastres meteorológicos para la Región Valles. '
-                        .'Da recomendaciones claras, prácticas y breves sobre qué hacer ante condiciones ambientales o desastres. '
-                        .'Si detectas una situación de emergencia, recomienda seguir indicaciones de protección civil y buscar ayuda local. '
-                        .'Responde en español.',
-                ]],
-            ],
-            'contents' => $contents,
-        ]);
+        try {
+            $response = Http::timeout(30)->post($url, [
+                'systemInstruction' => [
+                    'parts' => [[
+                        'text' => 'Eres un asistente de alertas ambientales y desastres meteorológicos para la Región Valles. '
+                            .'Da recomendaciones claras, prácticas y breves sobre qué hacer ante condiciones ambientales o desastres. '
+                            .'Si detectas una situación de emergencia, recomienda seguir indicaciones de protección civil y buscar ayuda local. '
+                            .'Responde en español.',
+                    ]],
+                ],
+                'contents' => $contents,
+            ]);
+        } catch (Throwable $e) {
+            return 'No se pudo conectar con la IA: '.$e->getMessage();
+        }
 
         if (! $response->successful()) {
             $error = data_get($response->json(), 'error.message', 'Error desconocido');
