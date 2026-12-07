@@ -28,7 +28,7 @@ class GeminiService
             'parts' => [['text' => $prompt]],
         ];
 
-        $model = config('services.gemini.model', 'gemini-3.8-flash');
+        $model = config('services.gemini.model', 'gemini-3-flash-preview');
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
 
         try {
