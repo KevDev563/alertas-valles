@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Alertas Valles</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --ink: #1f2a2a;
+      --muted: #5f6f6f;
+      --brand: #1f7a5a;
+      --warn: #d9822b;
+      --danger: #c0392b;
+      --info: #2f7db3;
+      --border: #dbe6e1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(180deg, #eaf3ee 0%, var(--bg) 40%);
+      color: var(--ink);
+    }
+    header {
+      padding: 24px 16px 8px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    h1 { margin: 0; font-size: 2rem; color: #164c3a; }
+    .sub { margin: 6px 0 0; color: var(--muted); }
+    .status { margin-top: 10px; font-size: 0.95rem; color: var(--muted); }
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 900px) {
+      main { grid-template-columns: 1fr 1.2fr; }
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+    }
+    h2 { margin: 0 0 12px; font-size: 1.2rem; color: #1a4d3d; }
+    .alert {
+      border-left: 6px solid var(--info);
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #f8fbfa;
+      border-radius: 8px;
+    }
+    .alert.warning { border-left-color: var(--warn); }
+    .alert.danger, .alert.critical { border-left-color: var(--danger); }
+    .alert.info { border-left-color: var(--info); }
+    .alert .title { font-weight: 700; margin-bottom: 4px; }
+    .alert .meta { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .reading {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fbfefd;
+    }
+    .reading .name { color: var(--muted); font-size: 0.85rem; }
+    .reading .value { font-size: 1.4rem; font-weight: 700; margin: 4px 0; color: #184d3c; }
+    .reading .date { color: var(--muted); font-size: 0.78rem; }
+    .empty { color: var(--muted); font-style: italic; }
+    footer {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 8px 16px 24px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    code { background: #eef3f1; padding: 2px 6px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Alertas Valles</h1>
+    <p class="sub">Monitoreo ambiental de la Región Valles</p>
+    <p class="status" id="status">Cargando datos...</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Alertas activas</h2>
+      <div id="alerts"><p class="empty">Cargando...</p></div>
+    </section>
+
+    <section>
+      <h2>Últimas lecturas (Estación 02)</h2>
+      <div id="readings" class="grid"><p class="empty">Cargando...</p></div>
+    </section>
+  </main>
+
+  <footer>
+    Fuente: API pública de Alertas Valles. Esta página solo lee datos (no usa IA ni gasta tokens).
+  </footer>
+
+  <script>
+    // 1) CAMBIA ESTA URL por la URL pública de tu API en Render
+    const API_BASE_URL = "https://alertas-valles-api.onrender.com";
+
+    const statusEl = document.getElementById("status");
+    const alertsEl = document.getElementById("alerts");
+    const readingsEl = document.getElementById("readings");
+
+    function formatDate(value) {
+      if (!value) return "Sin fecha";
+      const d = new Date(value);
+      if (isNaN(d.getTime())) return value;
+      return d.toLocaleString("es-MX");
+    }
+
+    function levelClass(level) {
+      return (level || "info").toLowerCase();
+    }
+
+    async function loadAlerts() {
+      const res = await fetch(`${API_BASE_URL}/api/alerts`);
+      if (!res.ok) throw new Error("No se pudieron cargar alertas");
+      const json = await res.json();
+      const items = json.data || [];
+
+      if (items.length === 0) {
+        alertsEl.innerHTML = '<p class="empty">No hay alertas activas.</p>';
+        return;
+      }
+
+      alertsEl.innerHTML = items.map(a => `
+        <div class="alert ${levelClass(a.level)}">
+          <div class="title">[${(a.level || "info").toUpperCase()}] ${a.title}</div>
+          <div>${a.description || ""}</div>
+          <div class="meta">Fuente: ${a.source || "N/D"} · ${formatDate(a.starts_at || a.created_at)}</div>
+        </div>
+      `).join("");
+    }
+
+    async function loadReadings() {
+      const res = await fetch(`${API_BASE_URL}/api/readings/latest?estacion=Estacion_02`);
+      if (!res.ok) throw new Error("No se pudieron cargar lecturas");
+      const json = await res.json();
+      const items = json.readings || json.data || [];
+
+      if (items.length === 0) {
+        readingsEl.innerHTML = '<p class="empty">No hay lecturas disponibles todavía.</p>';
+        return;
+      }
+
+      readingsEl.innerHTML = items.map(r => `
+        <div class="reading">
+          <div class="name">${r.sensor_name}</div>
+          <div class="value">${r.sensor_dato}</div>
+          <div class="date">${formatDate(r.fecha)}</div>
+        </div>
+      `).join("");
+    }
+
+    async function loadAll() {
+      statusEl.textContent = "Actualizando...";
+      try {
+        await Promise.all([loadAlerts(), loadReadings()]);
+        statusEl.textContent = "Última actualización: " + new Date().toLocaleString("es-MX");
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "Error al cargar datos. Revisa la URL de la API y que Render esté despierto.";
+      }
+    }
+
+    loadAll();
+    // Auto-actualiza cada 60 segundos
+    setInterval(loadAll, 60000);
+  </script>
+</body>
+</html>
