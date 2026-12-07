@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace App\Services;
 
@@ -27,7 +27,7 @@ class GeminiService
             'parts' => [['text' => $prompt]],
         ];
 
-        $model = config('services.gemini.model', 'gemini-3.5-flash');
+        $model = config('services.gemini.model', 'gemini-2.0-flash');
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
 
         $response = Http::timeout(30)->post($url, [
@@ -43,7 +43,8 @@ class GeminiService
         ]);
 
         if (! $response->successful()) {
-            return 'No se pudo obtener respuesta de la IA en este momento. Intenta de nuevo más tarde.';
+            $error = data_get($response->json(), 'error.message', 'Error desconocido');
+            return "No se pudo obtener respuesta de la IA (HTTP {$response->status()}): {$error}";
         }
 
         return data_get($response->json(), 'candidates.0.content.parts.0.text', 'Sin respuesta.');
