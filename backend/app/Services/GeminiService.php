@@ -12,7 +12,7 @@ class GeminiService
         $apiKey = config('services.gemini.key');
 
         if (! $apiKey) {
-            return 'La API de Gemini no está configurada. Agrega GEMINI_API_KEY en el archivo .env.';
+            return 'La API de Gemini no estÃ¡ configurada. Agrega GEMINI_API_KEY en el archivo .env.';
         }
 
         $contents = [];
@@ -28,17 +28,17 @@ class GeminiService
             'parts' => [['text' => $prompt]],
         ];
 
-        $model = config('services.gemini.model', 'gemini-2.0-flash');
+        $model = config('services.gemini.model', 'gemini-3.8-flash');
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
 
         try {
             $response = Http::timeout(30)->post($url, [
                 'systemInstruction' => [
                     'parts' => [[
-                        'text' => 'Eres un asistente de alertas ambientales y desastres meteorológicos para la Región Valles. '
-                            .'Da recomendaciones claras, prácticas y breves sobre qué hacer ante condiciones ambientales o desastres. '
-                            .'Si detectas una situación de emergencia, recomienda seguir indicaciones de protección civil y buscar ayuda local. '
-                            .'Responde en español.',
+                        'text' => 'Eres un asistente de alertas ambientales y desastres meteorolÃ³gicos para la RegiÃ³n Valles. '
+                            .'Da recomendaciones claras, prÃ¡cticas y breves sobre quÃ© hacer ante condiciones ambientales o desastres. '
+                            .'Si detectas una situaciÃ³n de emergencia, recomienda seguir indicaciones de protecciÃ³n civil y buscar ayuda local. '
+                            .'Responde en espaÃ±ol.',
                     ]],
                 ],
                 'contents' => $contents,
@@ -55,3 +55,4 @@ class GeminiService
         return data_get($response->json(), 'candidates.0.content.parts.0.text', 'Sin respuesta.');
     }
 }
+
